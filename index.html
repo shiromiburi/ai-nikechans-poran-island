@@ -1495,7 +1495,10 @@ const EMOTION_ORDER = Object.keys(EMOTIONS);
 function emotionFace(key){ return (EMOTIONS[key] || EMOTIONS.normal).face; }
 function charIconHtml(pl){
   // シート画像があるキャラ：表情状態に応じてマスを切り替える
-  if(pl.sheet && /^assets\/[A-Za-z0-9._\/-]+$/.test(pl.sheet)){
+  // 信頼できるシート参照は2形式のみ：①assets/ 配下の相対パス（Space版）
+  // ②data:image/ の base64 データURI（単一HTML書き出し版。同一ファイル内埋め込みなので安全）
+  // それ以外（外部URL等）は信頼せず絵文字にフォールバックする
+  if(pl.sheet && (/^assets\/[A-Za-z0-9._\/-]+$/.test(pl.sheet) || /^data:image\/(?:webp|png|jpe?g|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(pl.sheet))){
     const idx = Math.max(0, EMOTION_ORDER.indexOf(pl.emotion || "normal"));
     const col = idx % 4, row = Math.floor(idx / 4);
     const bx = col === 0 ? 0 : (col === 1 ? 33.333 : (col === 2 ? 66.666 : 100));
