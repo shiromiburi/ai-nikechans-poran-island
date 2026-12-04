@@ -1241,8 +1241,10 @@ function tileNeighbors(t){
 
 /* ================= ゲーム状態 ================= */
 let G = null;
+let boardVersion = 0; // 建物が置かれるたびに進む盤面の版数（生産資源セットのキャッシュ判定用）
 function newGame(spectator, aiTypes, seatCustom){
   buildBoard();
+  boardVersion++;
   const types = (aiTypes && aiTypes.length===4) ? aiTypes.map(normalizeAiType)
     : (G && G.players && G.players.length===4 ? G.players.map(pl=>normalizeAiType(pl.aiType)) : ["merchant","ows","jammer","stealth"]);
   const deck = shuffle([].concat(
@@ -1347,15 +1349,20 @@ function validRoads(pid, anchorKey){
 }
 function longestRoadFor(pid){
   const adj = {};
+  let edgeCount = 0;
   for(const k of Object.keys(EDGES)){
     const e = EDGES[k];
     if(e.road!==pid) continue;
+    edgeCount++;
     (adj[e.a] = adj[e.a]||[]).push({ to:e.b, k });
     (adj[e.b] = adj[e.b]||[]).push({ to:e.a, k });
   }
   let best = 0;
   function dfs(v, used, len, start){
     if(len>best) best=len;
+    // 枝刈り：残りの未使用辺を全部つないでも現在の最長に届かない経路は打ち切る。
+    // 返る最長値は従来の全探索と完全に同一で、探索量だけが減る
+    if(len + (edgeCount - used.size) <= best) return;
     const b = VERT[v].building;
     if(v!==start && b && b.player!==pid) return;
     for(const step of (adj[v]||[])){
@@ -1493,17 +1500,35 @@ const EMOTIONS = {
 };
 const EMOTION_ORDER = Object.keys(EMOTIONS);
 function emotionFace(key){ return (EMOTIONS[key] || EMOTIONS.normal).face; }
-function charIconHtml(pl){
-  // シート画像があるキャラ：表情状態に応じてマスを切り替える
+/* スプライトの background-image はシートごとに1回だけ <style> へ登録し、以後は
+   クラス名で参照する。単一HTML版ではシートが大きな data URI になるため、描画の
+   たびに全アイコン・全発言行へ URI 文字列を埋め込むと、1回の再描画で巨大な
+   HTML文字列が生成され続け、COMターンが分単位で止まる主因になっていた。
+   検証（正規表現）もシートごとに初回だけ行い、結果をクラス名でキャッシュする。 */
+const _spriteCls = new Map();
+let _spriteSeq = 0;
+function spriteBgClass(sheet){
+  let cls = _spriteCls.get(sheet);
+  if(cls) return cls;
   // 信頼できるシート参照は2形式のみ：①assets/ 配下の相対パス（Space版）
   // ②data:image/ の base64 データURI（単一HTML書き出し版。同一ファイル内埋め込みなので安全）
-  // それ以外（外部URL等）は信頼せず絵文字にフォールバックする
-  if(pl.sheet && (/^assets\/[A-Za-z0-9._\/-]+$/.test(pl.sheet) || /^data:image\/(?:webp|png|jpe?g|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(pl.sheet))){
+  if(!(/^assets\/[A-Za-z0-9._\/-]+$/.test(sheet) || /^data:image\/(?:webp|png|jpe?g|gif);base64,[A-Za-z0-9+/]+={0,2}$/.test(sheet))) return null;
+  cls = "spbg" + (++_spriteSeq);
+  _spriteCls.set(sheet, cls);
+  let st = document.getElementById("spriteBgStyle");
+  if(!st){ st = document.createElement("style"); st.id = "spriteBgStyle"; document.head.appendChild(st); }
+  st.textContent += "." + cls + "{background-image:url(\"" + encodeURI(sheet) + "\");}";
+  return cls;
+}
+function charIconHtml(pl){
+  // シート画像があるキャラ：表情状態に応じてマスを切り替える
+  const cls = pl.sheet ? spriteBgClass(pl.sheet) : null;
+  if(cls){
     const idx = Math.max(0, EMOTION_ORDER.indexOf(pl.emotion || "normal"));
     const col = idx % 4, row = Math.floor(idx / 4);
     const bx = col === 0 ? 0 : (col === 1 ? 33.333 : (col === 2 ? 66.666 : 100));
     const by = row === 0 ? 0 : (row === 1 ? 50 : 100);
-    return '<span class="char-sprite" style="background-image:url(&quot;' + encodeURI(pl.sheet) + '&quot;); background-position:' + bx + '% ' + by + '%;" role="img" aria-label="' + esc((EMOTIONS[pl.emotion]||EMOTIONS.normal).label) + '"></span>';
+    return '<span class="char-sprite ' + cls + '" style="background-position:' + bx + '% ' + by + '%;" role="img" aria-label="' + esc((EMOTIONS[pl.emotion]||EMOTIONS.normal).label) + '"></span>';
   }
   // フォールバック：キャラ絵文字＋表情絵文字バッジ
   return '<span class="char-emoji">' + esc(pl.icon || "🏝️") + '</span><span class="face-badge">' + emotionFace(pl.emotion) + '</span>';
@@ -1729,6 +1754,7 @@ function speakCustom(pl, emotion, text){
     if(!Array.isArray(G.speech)) G.speech = [];
     G.speech.push({ pid: pl.id, emotion, text });
     if(G.speech.length > 120) G.speech.splice(0, G.speech.length - 120);
+    G.speechSeq = (G.speechSeq || 0) + 1; // 発言の版数（上限到達後も内容が変わったことを検出するため）
   }
   renderSpeech();
 }
@@ -1739,6 +1765,7 @@ function setEmotion(pl, emotion, speak){
     if(!Array.isArray(G.speech)) G.speech = [];
     G.speech.push({ pid: pl.id, emotion, text: speakText(pl, emotion) });
     if(G.speech.length > 120) G.speech.splice(0, G.speech.length - 120);
+    G.speechSeq = (G.speechSeq || 0) + 1;
   }
   renderSpeech();
 }
@@ -1755,11 +1782,16 @@ function defaultEmotionFor(pl){
 }
 let speechExpanded = false;
 let lastSpeechLen = 0;
+let lastSpeechKey = "";
 function speechRowHtml(sp){
+  // 発言行は一度作れば内容が変わらない（pid・表情・文は固定）ので、行HTMLを
+  // エントリ自身にキャッシュする。全行を毎回作り直すのはCOMターンの無駄な再計算だった
+  if(sp._h) return sp._h;
   const pl = G.players[sp.pid]; if(!pl) return "";
   const facePl = Object.assign({}, pl, { emotion: sp.emotion });
-  return '<div class="speech-row"><span class="speech-av" style="background:' + pl.color + '">' + charIconHtml(facePl) + '</span>'
+  sp._h = '<div class="speech-row"><span class="speech-av" style="background:' + pl.color + '">' + charIconHtml(facePl) + '</span>'
     + '<span class="speech-body"><span class="speech-name">' + esc(pl.name) + '</span> <span class="speech-emo">' + emotionFace(sp.emotion) + " " + esc((EMOTIONS[sp.emotion]||EMOTIONS.normal).label) + '</span><br />' + esc(sp.text) + "</span></div>";
+  return sp._h;
 }
 function renderSpeech(){
   const el = document.getElementById("speechPanel");
@@ -1768,9 +1800,16 @@ function renderSpeech(){
     if(el) el.innerHTML = '<div class="speech-empty">まだ会話はありません</div>';
     if(bubble){ bubble.classList.add("hidden"); bubble.classList.remove("expanded"); bubble.innerHTML = ""; }
     lastSpeechLen = 0;
+    lastSpeechKey = "";
     renderSeaPanels();
     return;
   }
+  // 発言が増えていない再描画では、吹き出し・発言パネルの全行再構築を丸ごと省く
+  // （renderAll のたびに最大120行×3パネルを作り直すのがCOMターンの重さの一因だった）。
+  // 海パネルの順位だけは最新化するため renderSeaPanels は従来どおり呼ぶ
+  const speechKey = G.gameId + ":" + (G.speechSeq || G.speech.length) + ":" + (speechExpanded ? "1" : "0");
+  if(speechKey === lastSpeechKey){ renderSeaPanels(); return; }
+  lastSpeechKey = speechKey;
   const last = G.speech[G.speech.length-1];
   const lp = G.players[last.pid];
   if(bubble && lp){
@@ -2048,14 +2087,21 @@ function renderBoard(){
 /* タイルの下地＋テクスチャを HTML レイヤーに敷く（CSS background-image 方式）。
    SVG の実描画領域（viewBox の meet フィット後の矩形）に合わせて配置するので、
    盤面の箱がどのアスペクトでも SVG 側の輪郭・トークンとずれない。 */
+let tileLayerSig = "";
 function renderTileLayer(){
   const layer = $("tileLayer");
   if(!layer) return;
-  layer.innerHTML = TILES.map(t=>{
-    const bx = (t.id*37)%60, by = (t.id*53)%60;
-    return '<div class="tile-tex" data-tile="'+t.id+'" style="background-color:'+TILE_FILL[t.resource]
-      +';background-image:url(&quot;'+TILE_TEX[t.resource]+'&quot;);background-position:'+bx+'% '+by+'%"></div>';
-  }).join("");
+  // タイル層は盤面生成後に一切変わらない（建物・盗賊はSVG側）。同じ盤面での
+  // 再構築は丸ごと省く：renderBoard のたびに19枚分の背景指定を作り直すのは無駄だった
+  const sig = (typeof G!=="undefined" && G ? G.gameId : "") + "|" + TILES.map(t=>t.resource).join(",");
+  if(sig !== tileLayerSig){
+    tileLayerSig = sig;
+    layer.innerHTML = TILES.map(t=>{
+      const bx = (t.id*37)%60, by = (t.id*53)%60;
+      return '<div class="tile-tex" data-tile="'+t.id+'" style="background-color:'+TILE_FILL[t.resource]
+        +';background-image:url(&quot;'+TILE_TEX[t.resource]+'&quot;);background-position:'+bx+'% '+by+'%"></div>';
+    }).join("");
+  }
   layoutBoardArea();
   requestAnimationFrame(layoutBoardArea);
 }
@@ -2130,7 +2176,7 @@ function renderSeaPanels(){
   const list = $("seaSpeechList");
   if(list && Array.isArray(G.speech)){
     // 発言が増えた時だけ作り直し、読んでいる途中のスクロール位置は保つ
-    const key = G.gameId + ":" + G.speech.length;
+    const key = G.gameId + ":" + (G.speechSeq || G.speech.length);
     if(key !== seaSpeechKey){
       const nearBottom = list.scrollHeight - list.scrollTop - list.clientHeight < 48;
       const first = seaSpeechKey === "";
@@ -2371,7 +2417,10 @@ function renderPanels(){
   $("turnSub").textContent = G.over ? "" : ("第" + G.turnSerial + "ラウンド");
   $("handTitle").textContent = G.spectator ? G.players[0].name + "（COM）の手札" : "あなたの手札";
   $("specStopBtn").style.display = G.spectator ? "" : "none";
-  renderPower();
+  // 優勢評価はパネルが開いている時だけ再計算する（閉じている間の毎描画の
+  // フル再計算は無駄。開く操作の側で最新化する）
+  const powerPane = document.getElementById("tabPane-power");
+  if(powerPane && !powerPane.classList.contains("hidden")) renderPower();
   renderDice();
   renderSeaPanels();
 }
@@ -2404,6 +2453,7 @@ function placeSettlement(pid, vk, free){
   G.hintVerts=[]; G.hintEdges=[]; G.hintTiles=[];
   const p = G.players[pid];
   VERT[vk].building = { player:pid, type:"settlement" };
+  boardVersion++;
   if(!free) payCost(p, COSTS.settlement);
   p.settlementsLeft--;
   addLog(p.name + " が開拓地を建てた", pid===0);
@@ -2417,6 +2467,7 @@ function placeCity(pid, vk){
   G.hintVerts=[]; G.hintEdges=[]; G.hintTiles=[];
   const p = G.players[pid];
   VERT[vk].building = { player:pid, type:"city" };
+  boardVersion++;
   payCost(p, COSTS.city);
   p.citiesLeft--; p.settlementsLeft++;
   addLog(p.name + " が都市に発展させた", pid===0);
@@ -2585,9 +2636,10 @@ function aiDiscard(p, n){
 /* ================= サイコロ ================= */
 async function doRoll(player){
   G.busy = true; G.rolling = true; renderAll();
-  const iv = setInterval(()=>{ G.lastRoll = [1+Math.floor(Math.random()*6), 1+Math.floor(Math.random()*6)]; renderDice(); }, 90);
+  // 「すごくはやい」ではサイコロの回転演出そのものを省き、即座に結果を出す
+  const iv = SPEED <= 0 ? null : setInterval(()=>{ G.lastRoll = [1+Math.floor(Math.random()*6), 1+Math.floor(Math.random()*6)]; renderDice(); }, 90);
   await sleep(620);
-  clearInterval(iv);
+  if(iv) clearInterval(iv);
   G.rolling = false;
   const d1 = 1+Math.floor(Math.random()*6), d2 = 1+Math.floor(Math.random()*6);
   G.lastRoll = [d1, d2];
@@ -2855,22 +2907,39 @@ function vertexScore(vk, pid){
   }
   return score + Math.random()*prof.noise;
 }
+let _prodCacheVer = -1;
+const _prodCache = {};
 function aiProductionSet(pid){
+  // 生産資源セットは建物が変わらない限り不変。vertexScore は1手の判断で
+  // 何十回も呼ばれるため、盤面の版数単位でキャッシュして全交点走査の繰り返しを省く
+  if(_prodCacheVer !== boardVersion){
+    _prodCacheVer = boardVersion;
+    for(const k of Object.keys(_prodCache)) delete _prodCache[k];
+  }
+  if(_prodCache[pid]) return _prodCache[pid];
   const s = new Set();
   for(const k of Object.keys(VERT)){
     const b = VERT[k].building;
     if(b && b.player===pid) VERT[k].tiles.forEach(tid=>{ if(TILES[tid].resource!=="desert") s.add(TILES[tid].resource); });
   }
+  _prodCache[pid] = s;
   return s;
 }
 function aiChooseSettlement(pid, setup){
   const spots = validSettlements(pid, setup);
   if(!spots.length) return null;
-  return spots.sort((a,b)=>vertexScore(b,pid)-vertexScore(a,pid))[0];
+  // スコアは候補ごとに1回だけ算出する（従来はソートの比較のたびに再計算し、
+  // ノイズまで引き直していた）。重み・ノイズの分布は従来どおり
+  let best = spots[0], bestScore = -Infinity;
+  for(const k of spots){ const sc = vertexScore(k, pid); if(sc > bestScore){ bestScore = sc; best = k; } }
+  return best;
 }
 function aiBuildRoad(p, free){
   const edges = validRoads(p.id, null);
   if(!edges.length || p.roadsLeft<=0) return false;
+  // 交点スコアは辺ごとに何度も使うため、この判断の中では候補ごとに1回だけ算出する
+  const scoreCache = new Map();
+  const vScore = vk => { if(!scoreCache.has(vk)) scoreCache.set(vk, vertexScore(vk, p.id)); return scoreCache.get(vk); };
   // 良い交点に接する辺を優先
   let best = edges[0], bestScore = -1;
   for(const ek of edges){
@@ -2878,7 +2947,7 @@ function aiBuildRoad(p, free){
     let sc = Math.random()*(0.4 + profileOf(p).noise*0.3);
     for(const vk of [e.a, e.b]){
       const v = VERT[vk];
-      if(!v.building && !v.neighbors.some(nk=>VERT[nk].building)) sc += vertexScore(vk, p.id) * 0.55;
+      if(!v.building && !v.neighbors.some(nk=>VERT[nk].building)) sc += vScore(vk) * 0.55;
       // 商人型は港のある交点へ伸ばす
       if(p.aiType==="merchant" && v.ports.length) sc += 4;
       // 妨害屋は相手の建物・街道にぶつかる辺を優先（街道を切る／進路を塞ぐ）
@@ -2995,7 +3064,8 @@ async function aiActions(p){
         if(p.aiType==="stealth" && !endgame && totalVP(p) + 1 < 10) continue;
         const cities = validCities(p.id);
         if(canAfford(p, COSTS.city) && cities.length && p.citiesLeft>0){
-          const best = cities.sort((a,b)=>vertexScore(b,p.id)-vertexScore(a,p.id))[0];
+          let best = cities[0], bestScore = -Infinity;
+          for(const k of cities){ const sc = vertexScore(k, p.id); if(sc > bestScore){ bestScore = sc; best = k; } }
           placeCity(p.id, best); addLog(p.name + " が都市に発展させた" + (p.aiType==="stealth" && endgame ? "（隠れ王、終盤の一気攻め）" : p.aiType==="ows" ? "（都市学者、OWSを都市へ）" : ""));
           if(checkWin(p)) return;
           acted = true;
@@ -3006,10 +3076,11 @@ async function aiActions(p){
       if(kind==="settlement"){
         const spots = validSettlements(p.id, false);
         if(canAfford(p, COSTS.settlement) && spots.length && p.settlementsLeft>0){
-          const best = spots.sort((a,b)=>vertexScore(b,p.id)-vertexScore(a,p.id))[0];
+          let best = spots[0], bestScore = -Infinity;
+          for(const k of spots){ const sc = vertexScore(k, p.id); if(sc > bestScore){ bestScore = sc; best = k; } }
           // 妨害屋は塞ぎ交点なら生産が低くても置く。ギャンブラーは良い場所でないと開拓地より発展を優先
-          const threshold = p.aiType==="jammer" ? Math.min(prof.minSettleScore, vertexScore(best,p.id) >= 0 ? prof.minSettleScore : 0) : prof.minSettleScore;
-          if(vertexScore(best,p.id) >= threshold || (p.aiType==="jammer" && vertexScore(best,p.id) >= 3.2)){
+          const threshold = p.aiType==="jammer" ? Math.min(prof.minSettleScore, bestScore >= 0 ? prof.minSettleScore : 0) : prof.minSettleScore;
+          if(bestScore >= threshold || (p.aiType==="jammer" && bestScore >= 3.2)){
             placeSettlement(p.id, best, false);
             if(p.aiType==="jammer") addLog(p.name + "（妨害屋）が進路を塞ぐ位置に開拓地を置いた");
             if(checkWin(p)) return;
@@ -3026,15 +3097,22 @@ async function aiActions(p){
           if(p.aiType==="stealth" && wouldTakeLongest && !endgame){ /* 見送る */ }
           else {
             const reachable = validSettlements(p.id, false).length>0;
-            const goodSpotNear = validRoads(p.id,null).some(ek=>{
+            // 置ける街道の一覧と交点スコアはこの判定の中で共有し、走査の繰り返しを省く
+            const roadsNow = validRoads(p.id, null);
+            const roadScoreCache = new Map();
+            const goodSpotNear = roadsNow.some(ek=>{
               const e = EDGES[ek];
-              return [e.a,e.b].some(vk=> !VERT[vk].building && !VERT[vk].neighbors.some(nk=>VERT[nk].building) && vertexScore(vk,p.id)>=6.5);
+              return [e.a,e.b].some(vk=>{
+                if(VERT[vk].building || VERT[vk].neighbors.some(nk=>VERT[nk].building)) return false;
+                if(!roadScoreCache.has(vk)) roadScoreCache.set(vk, vertexScore(vk, p.id));
+                return roadScoreCache.get(vk) >= 6.5;
+              });
             });
-            const blockingNear = p.aiType==="jammer" && validRoads(p.id,null).some(ek=>{
+            const blockingNear = p.aiType==="jammer" && roadsNow.some(ek=>{
               const e = EDGES[ek];
               return [e.a,e.b].some(vk=> VERT[vk].neighbors.some(nk=>{ const b=VERT[nk].building; return b && b.player!==p.id; }) || VERT[vk].edges.some(ek2=>{ const rd=EDGES[ek2].road; return rd!==null && rd!==p.id; }));
             });
-            const portNear = p.aiType==="merchant" && validRoads(p.id,null).some(ek=>{
+            const portNear = p.aiType==="merchant" && roadsNow.some(ek=>{
               const e = EDGES[ek];
               return [e.a,e.b].some(vk=> VERT[vk].ports.length && !VERT[vk].building);
             });
@@ -3860,6 +3938,7 @@ function applySave(data){
   G.spectator = !!data.spectator;
   G.lastBuild = null;
   G.speech = [];
+  boardVersion++; // 復元で建物配置が変わったため、生産セットのキャッシュを捨てる
   syncSeatCustom(G.players.map(pl=>({ name:pl.name, icon:pl.icon })), G.players.map(pl=>normalizeAiType(pl.aiType)));
   resetBanner();
   window._prevVP = null; window._prevLeader = undefined;
@@ -4090,7 +4169,10 @@ document.querySelectorAll(".tab-btn").forEach(btn=>{
     const wasOpen = pane && !pane.classList.contains("hidden");
     document.querySelectorAll(".tab-pane").forEach(x=>x.classList.add("hidden"));
     document.querySelectorAll(".tab-btn").forEach(x=>x.classList.remove("open"));
-    if(pane && !wasOpen){ pane.classList.remove("hidden"); btn.classList.add("open"); }
+    if(pane && !wasOpen){
+      pane.classList.remove("hidden"); btn.classList.add("open");
+      if(btn.dataset.tab === "power" && typeof G !== "undefined" && G) renderPower(); // 開いた瞬間に最新化
+    }
   });
 });
 initSeatUI();
