@@ -80,20 +80,8 @@
       .title-settings-head .btn{ min-height:32px; }
       .settings-basic{ display:flex; flex-direction:column; gap:10px; padding:8px 0 2px; }
       .settings-note{ font-size:.78rem; color:var(--muted); font-weight:700; line-height:1.6; margin:6px 0 0; }
-      .toggle-row{ display:flex; align-items:center; justify-content:space-between; gap:14px; padding:12px 0 4px; margin-top:10px; border-top:1px solid var(--line); }
-      .toggle-row .toggle-copy{ min-width:0; }
-      .toggle-row .toggle-copy b{ display:block; font-size:.92rem; }
-      .toggle-row .toggle-copy span{ display:block; font-size:.76rem; color:var(--muted); font-weight:700; line-height:1.5; margin-top:2px; }
-      .switch{ position:relative; display:inline-block; width:52px; height:30px; flex:0 0 auto; }
-      .switch input{ position:absolute; opacity:0; width:100%; height:100%; margin:0; cursor:pointer; z-index:2; }
-      .switch .track{ position:absolute; inset:0; border-radius:999px; background:var(--line); transition:background .18s ease; pointer-events:none; }
-      .switch .track::after{ content:""; position:absolute; top:3px; left:3px; width:24px; height:24px; border-radius:50%; background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.28); transition:transform .18s ease; }
-      .switch input:checked + .track{ background:var(--teal); }
-      .switch input:checked + .track::after{ transform:translateX(22px); }
-      .switch input:focus-visible + .track{ outline:2px solid var(--gold); outline-offset:2px; }
-      .advanced-block{ margin-top:10px; padding:12px; background:var(--panel2); border:1px dashed var(--line); border-radius:11px; display:flex; flex-direction:column; gap:10px; }
+      .advanced-block{ margin-top:10px; padding:12px; background:var(--panel2); border:1px solid var(--line); border-radius:11px; display:flex; flex-direction:column; gap:10px; }
       .advanced-block .adv-title{ font-size:.72rem; font-weight:800; letter-spacing:.05em; color:var(--muted); }
-      @media (prefers-reduced-motion: reduce){ .switch .track, .switch .track::after{ transition:none; } }
       @media (max-width:560px){
         .title-wrap{ padding-top:10px; }
         .title-hero{ border-radius:14px; }
@@ -112,6 +100,16 @@
       .screen-head .sub{ color:var(--muted); font-size:.82rem; font-weight:700; }
       .mode-row{ display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:14px; }
       @media (max-width:560px){ .mode-row{ grid-template-columns:1fr; } }
+      /* 準備画面のステップ見出し：①形式 → ②メンバー の順が一目で分かるようにする */
+      .step-head{ display:flex; align-items:center; gap:8px; margin:16px 0 8px; flex-wrap:wrap; }
+      .step-head .step-num{ width:24px; height:24px; border-radius:50%; background:var(--accent); color:#fff; font-weight:800; font-size:.8rem; display:inline-flex; align-items:center; justify-content:center; flex:0 0 auto; }
+      .step-head h3{ margin:0; font-size:1rem; }
+      .step-head .step-note{ font-size:.76rem; color:var(--muted); font-weight:700; }
+      .step-head .step-action{ margin-left:auto; }
+      .map-row{ display:grid; grid-template-columns:repeat(3,1fr); gap:10px; margin-bottom:6px; }
+      @media (max-width:560px){ .map-row{ grid-template-columns:1fr; } }
+      .map-card{ position:relative; }
+      .map-card.sel::after{ content:"✓ 選択中"; position:absolute; top:9px; right:11px; font-size:.68rem; font-weight:800; color:var(--accent); }
       .mode-card{ text-align:left; background:var(--panel); border:1.5px solid var(--line); border-radius:12px; padding:12px 14px; cursor:pointer; font-family:inherit; color:var(--ink); width:100%; }
       .mode-card b{ font-size:1rem; display:block; margin-bottom:3px; }
       .mode-card span{ font-size:.8rem; color:var(--muted); font-weight:700; line-height:1.5; display:block; }
@@ -171,8 +169,13 @@
         .char-card .cc-face{ font-size:2.7rem; }
         .cc-overlay .cc-name{ font-size:.9rem; }
       }
-      .select-actions{ display:flex; gap:10px; margin-top:16px; }
-      .select-actions .btn{ flex:1; min-height:52px; font-size:1.02rem; }
+      /* スタートバーは画面下に固定表示：選んだマップと形式が常に見え、
+         ボタンの下に何も無い（＝これが最後）ことが分かるようにする */
+      .select-actions{ position:sticky; bottom:8px; z-index:20; display:flex; align-items:center; gap:12px; margin-top:14px; padding:10px 12px; background:var(--panel); border:1.5px solid var(--line); border-radius:14px; box-shadow:0 6px 20px rgba(74,50,12,.16); }
+      .select-actions .start-summary{ flex:1 1 auto; min-width:0; font-size:.8rem; font-weight:700; color:var(--muted); line-height:1.55; }
+      .select-actions .start-summary b{ color:var(--ink); font-size:.94rem; }
+      .select-actions .btn{ flex:0 1 320px; min-height:52px; font-size:1.02rem; }
+      @media (max-width:560px){ .select-actions{ flex-direction:column; align-items:stretch; } .select-actions .btn{ flex:none; width:100%; } }
       /* ---------- game top ---------- */
       .topbar{ display:flex; align-items:center; justify-content:space-between; gap:10px; padding:2px 2px 8px; }
       .turn-badge{ display:flex; align-items:center; gap:8px; font-weight:800; font-size:1rem; min-width:0; }
@@ -526,8 +529,8 @@
         #screenGame .speech-bubble{ display:none; }
       }
       /* ===== 盤面最優先：島を盤面エリアいっぱいに =====
-         viewBox は島＋港の実描画範囲（x -251.5..251.5 / y -224..224）に
-         約8pxの縁だけを足した 520×464 に締めてある。海色は SVG 自身の
+         viewBox はマップごとに島＋港の実描画範囲から動的に決まる
+         （buildBoard が BOARD_VIEW を計算し SVG に設定する）。海色は SVG 自身の
          背景として敷き、SVGの箱が島に寄り添うようにする（余白＝海の死に
          スペースを最小化）。盤面以外の帯は薄く圧縮し、余った面積は盤面へ。 */
       #screenGame .topbar{ padding-bottom:2px; }
@@ -741,14 +744,7 @@
               </label>
               <p class="settings-note">ここでの設定はゲーム内の設定と連動します。触らなければ従来どおりの遊び方です。</p>
             </div>
-            <div class="toggle-row">
-              <div class="toggle-copy"><b>詳細設定を表示</b><span>上級者向け・実験的な項目を表示します。OFFの間は隠れたままです。</span></div>
-              <label class="switch" aria-label="詳細設定を表示">
-                <input type="checkbox" id="titleAdvToggle" />
-                <span class="track" aria-hidden="true"></span>
-              </label>
-            </div>
-            <div class="advanced-block hidden" id="titleAdvancedSettings">
+            <div class="advanced-block" id="titleAdvancedSettings">
               <span class="adv-title">詳細設定</span>
               <label class="speed-wrap">相手の資源内訳を表示
                 <select id="titleOppHandSel" aria-label="相手の資源内訳の表示（タイトル設定）">
@@ -760,7 +756,7 @@
             </div>
           </div>
           <div class="title-under">
-            <p class="lead">無人島を開拓して、最初に10勝利点に届いたプレイヤーの勝ち。<br />あなた＋CPU 3人の4人対戦です。</p>
+            <p class="lead">無人島を開拓して、目標の10点に最初に届いたプレイヤーの勝ち。<br />舞台は「はじまりの島」。あなた＋CPU 3人の4人対戦です。</p>
           </div>
         </div>
       </section>
@@ -769,12 +765,14 @@
       <section class="screen hidden" id="screenSelect">
         <div class="screen-head">
           <button class="btn ghost small" id="selectBackBtn">← タイトルへ</button>
-          <div><h2>対戦メンバー</h2><span class="sub">席をタップ → キャラをタップで割り当て</span></div>
+          <div><h2>対戦の準備</h2><span class="sub">① 対戦形式 → ② メンバー を選んで、一番下のボタンでスタート（マップは「はじまりの島」固定）</span></div>
         </div>
+        <div class="step-head"><span class="step-num">1</span><h3>対戦形式</h3></div>
         <div class="mode-row" role="group" aria-label="モード選択">
           <button class="mode-card sel" id="modeSoloBtn" type="button"><b>あなた＋COM 3人</b><span>ブルー席をあなたが操作します</span></button>
           <button class="mode-card" id="modeSpecBtn" type="button"><b>オールCOM観戦</b><span>全席COMが自動で対戦します。眺めるだけ</span></button>
         </div>
+        <div class="step-head"><span class="step-num">2</span><h3>対戦メンバー</h3><span class="step-note">席をタップ → キャラをタップで割り当て</span><button class="btn small step-action" id="randomMembersBtn" type="button">🎲 ランダムで選ぶ</button></div>
         <div class="seat-strip" id="seatStrip" role="group" aria-label="席を選ぶ"></div>
         <div class="seat-editor" id="seatEditor">
           <div class="editor-row" data-editor="0">
@@ -804,7 +802,7 @@
         </div>
         <div class="char-grid" id="charGrid" role="group" aria-label="キャラを選ぶ"></div>
         <div class="char-detail hidden" id="charDetail"></div>
-        <div class="select-actions"><button class="btn primary" id="startBtn">このメンバーで対戦スタート</button></div>
+        <div class="select-actions"><div class="start-summary" id="startSummary" aria-live="polite"></div><button class="btn primary" id="startBtn">このメンバーで対戦スタート</button></div>
       </section>
 
       <!-- ③ ゲーム画面 -->
@@ -852,7 +850,7 @@
                 <button class="tab-btn" data-tab="log" type="button">ログ</button>
                 <button class="tab-btn" data-tab="settings" type="button">設定</button>
               </div>
-              <div class="tab-pane hidden" id="tabPane-players"><h3>プレイヤー（10点で勝利）</h3><div id="playersPanel"></div></div>
+              <div class="tab-pane hidden" id="tabPane-players"><h3 id="playersPaneTitle">プレイヤー（10点で勝利）</h3><div id="playersPanel"></div></div>
               <div class="tab-pane hidden" id="tabPane-power"><h3>優勢評価（公開情報のみで算出）</h3><div id="powerPanel"></div></div>
               <div class="tab-pane hidden" id="tabPane-log"><div class="pane-head"><h3 style="margin:0;">会話・対戦ログ</h3><button class="btn small ghost" id="logCloseBtn" type="button">閉じる</button></div><div id="speechPanel"><div class="speech-empty">まだ会話はありません</div></div><h3 style="margin-top:12px;">対戦ログ</h3><div id="log"></div></div>
               <div class="tab-pane hidden" id="tabPane-settings">
@@ -866,14 +864,7 @@
                       <option value="1.9">ゆっくり</option>
                     </select>
                   </label>
-                  <div class="toggle-row" style="margin-top:2px; padding-top:10px;">
-                    <div class="toggle-copy"><b>詳細設定を表示</b><span>上級者向け・実験的な項目を表示します。</span></div>
-                    <label class="switch" aria-label="詳細設定を表示（ゲーム内設定）">
-                      <input type="checkbox" id="gameAdvToggle" />
-                      <span class="track" aria-hidden="true"></span>
-                    </label>
-                  </div>
-                  <div class="advanced-block hidden" id="gameAdvancedSettings" style="margin-top:2px;">
+                  <div class="advanced-block" id="gameAdvancedSettings" style="margin-top:2px;">
                     <span class="adv-title">詳細設定</span>
                     <label class="speed-wrap">相手の資源内訳を表示
                       <select id="oppHandSel" aria-label="相手の資源内訳の表示">
@@ -1003,7 +994,8 @@ function profileOf(player){
 }
 function isEndgameFor(pl){
   if(!pl) return false;
-  return totalVP(pl) >= 7 || (10 - totalVP(pl)) <= 3 || G.players.some(o=>o.id!==pl.id && publicVP(o) >= 8);
+  const w = (typeof G!=="undefined" && G && G.winVP) || 10; // 終盤判定はマップの目標点に追従
+  return totalVP(pl) >= w-3 || (w - totalVP(pl)) <= 3 || G.players.some(o=>o.id!==pl.id && publicVP(o) >= w-2);
 }
 function leaderId(exceptId){
   let best=-1, bestVp=-1;
@@ -1144,6 +1136,16 @@ function initCharSelect(){
     if(sel){ sel.value = c.dataset.com; sel.dispatchEvent(new Event("change")); }
     refreshSelectUI();
   });
+  const rndBtn = document.getElementById("randomMembersBtn");
+  if(rndBtn) rndBtn.addEventListener("click", ()=>{
+    // 全4席に重複なしでランダム割り当て（名前・アイコンは change 経由で自動追随）
+    const ids = shuffle(COM_REGISTRY.map(e=>e.id)).slice(0,4);
+    for(let i=0;i<4;i++){
+      const sel = document.getElementById("aiSel"+i);
+      if(sel){ sel.value = ids[i]; sel.dispatchEvent(new Event("change")); }
+    }
+    refreshSelectUI();
+  });
   for(let i=0;i<4;i++){
     const sel = document.getElementById("aiSel"+i);
     if(sel) sel.addEventListener("change", refreshSelectUI);
@@ -1156,7 +1158,6 @@ function initCharSelect(){
 }
 let SPEED = 0.45; // CPUターンの速度倍率（小さいほど速い：すごくはやい=0／はやい=0.45／ふつう=1／ゆっくり=1.9）。既定は「はやい」
 let showOppHands = false; // 設定「相手の資源内訳を表示」。既定OFF＝公式ルール（他人は資源の合計枚数のみ）。セーブデータに保存・復元される
-let showAdvancedSettings = false; // マスター切り替え「詳細設定を表示」。既定OFF＝詳細設定は隠れたまま（タイトル／ゲーム内で連動、セーブにも保存）
 const sleep = ms => new Promise(r => {
   // 「すごくはやい」は理論最速：待ち時間をゼロにし、描画の機会だけを確保する
   if(SPEED <= 0){ setTimeout(r, 0); return; }
@@ -1174,41 +1175,98 @@ function hexCenter(q,r){ return { x: HEX*SQ3*(q + r/2), y: HEX*1.5*r }; }
 function cornerPos(c,i){ const a = Math.PI/180*(60*i-30); return { x: c.x + HEX*Math.cos(a), y: c.y + HEX*Math.sin(a) }; }
 function vkey(x,y){ return Math.round(x*10)/10 + "," + Math.round(y*10)/10; }
 
-function buildBoard(){
+/* ================= マップ定義（レジストリ） =================
+   マップの追加はここにデータを足すだけ。patches は「地形プールを共有する
+   連結した土地のまとまり（＝島）」。desert はパッチ内の固定砂漠座標、
+   terrains は残りのタイルへシャッフル配布する地形プール（枚数が
+   パッチの非砂漠タイル数と一致していることが前提）。 */
+function hexDisk(cq, cr, R){
+  const out = [];
+  for(let q=cq-R; q<=cq+R; q++) for(let r=cr-R; r<=cr+R; r++){
+    const s=-q-r, cs=-cq-cr;
+    if(Math.max(Math.abs(q-cq), Math.abs(r-cr), Math.abs(s-cs)) <= R) out.push([q,r]);
+  }
+  return out;
+}
+const PORT_TYPES_STD = ["3:1","3:1","3:1","3:1","wood","brick","sheep","wheat","ore"];
+const MAP_LIST = [
+  {
+    id:"standard", name:"はじまりの島", vp:10, ports:9, portTypes:PORT_TYPES_STD,
+    pieces:{ roads:15, settlements:5, cities:4 }, bank:19, deckExtra:[],
+    tokens:[2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12],
+    desc:"いつもの19枚の島。バランス型の標準ルール。",
+    patches:[{ coords:hexDisk(0,0,2), desert:[[0,0]],
+      terrains:["wood","wood","wood","wood","brick","brick","brick","sheep","sheep","sheep","sheep",
+                "wheat","wheat","wheat","wheat","ore","ore","ore"] }]
+  },
+  {
+    id:"big", name:"大きな島", vp:12, ports:10,
+    portTypes:["3:1","3:1","3:1","3:1","3:1","wood","brick","sheep","wheat","ore"],
+    pieces:{ roads:18, settlements:6, cities:4 }, bank:24,
+    deckExtra:["knight","knight","knight","vp","vp","road","yop","monopoly"],
+    tokens:[2,2,3,3,3,4,4,4,5,5,5,6,6,6,8,8,8,9,9,9,10,10,10,11,11,11,12],
+    desc:"28枚の広い島・目標12点。開拓地を多く置けて生産が太く、手札がよく回る。",
+    patches:[{ coords:hexDisk(0,0,3).filter(([q,r])=> ![[3,0],[3,-3],[0,3],[-3,0],[-3,3],[0,-3],[3,-2],[-2,-1],[1,2]].some(([eq,er])=> eq===q && er===r)),
+      desert:[[0,0]],
+      terrains:["wood","wood","wood","wood","wood","wood","brick","brick","brick","brick","brick",
+                "sheep","sheep","sheep","sheep","sheep","sheep","wheat","wheat","wheat","wheat","wheat","wheat",
+                "ore","ore","ore","ore"] }]
+  },
+  {
+    id:"twin", name:"ふたつの島", vp:10, ports:9, portTypes:PORT_TYPES_STD,
+    pieces:{ roads:15, settlements:5, cities:4 }, bank:19, deckExtra:[],
+    tokens:[2,2,3,3,4,4,5,5,5,6,6,8,8,9,9,10,10,11,11,12],
+    desc:"海で分かれた2つの島。西は木と羊、東は麦と鉱石に偏っていて、交易と港がものを言う。",
+    patches:[
+      { coords:hexDisk(-2,1,1).concat([[-4,2],[-4,1],[-1,2],[-3,0]]), desert:[[-2,1]],
+        terrains:["wood","wood","wood","sheep","sheep","sheep","sheep","wheat","wheat","brick"] },
+      { coords:hexDisk(3,-2,1).concat([[5,-3],[5,-2],[2,0],[4,-1]]), desert:[[3,-2]],
+        terrains:["ore","ore","ore","wheat","wheat","wheat","wheat","brick","brick","wood"] }
+    ]
+  }
+];
+const MAPS = {};
+MAP_LIST.forEach(m=>{ m.tileCount = m.patches.reduce((s,p)=> s + p.coords.length, 0); MAPS[m.id] = m; });
+function mapDef(id){ return MAPS[id] || MAPS.standard; }
+let currentMapId = "standard";
+let BOARD_VIEW = { x:-260, y:-232, w:520, h:464 }; // buildBoard がマップごとに実範囲へ更新する
+
+function buildBoard(mapId){
+  const def = mapDef(mapId);
+  currentMapId = def.id;
   TILES = []; VERT = {}; EDGES = {};
-  const coords = [];
-  for(let q=-2;q<=2;q++) for(let r=-2;r<=2;r++){ const s=-q-r; if(Math.abs(s)<=2) coords.push([q,r]); }
-  // 砂漠タイルは島の中央（q=0,r=0）に固定。残り18タイルの地形だけをシャッフルする
-  const centerIdx = coords.findIndex(([q,r])=> q===0 && r===0);
-  const terrains = shuffle(["wood","wood","wood","wood","brick","brick","brick","sheep","sheep","sheep","sheep",
-                            "wheat","wheat","wheat","wheat","ore","ore","ore"]);
-  let landIdx = 0;
-  coords.forEach(([q,r],idx)=>{
-    const c = hexCenter(q,r);
-    const tile = { id:idx, q, r, x:c.x, y:c.y, resource: idx===centerIdx ? "desert" : terrains[landIdx++], number:null, verts:[], edges:[] };
-    const ckeys = [];
-    for(let i=0;i<6;i++){
-      const p = cornerPos(c,i), k = vkey(p.x,p.y);
-      if(!VERT[k]) VERT[k] = { key:k, x:p.x, y:p.y, tiles:[], edges:[], neighbors:[], ports:[], building:null };
-      VERT[k].tiles.push(idx); ckeys.push(k); tile.verts.push(k);
-    }
-    for(let i=0;i<6;i++){
-      const a = ckeys[i], b = ckeys[(i+1)%6];
-      const ek = [a,b].sort().join("|");
-      if(!EDGES[ek]) EDGES[ek] = { key:ek, a, b, tiles:[], road:null };
-      EDGES[ek].tiles.push(idx); tile.edges.push(ek);
-      if(!VERT[a].edges.includes(ek)) VERT[a].edges.push(ek);
-      if(!VERT[b].edges.includes(ek)) VERT[b].edges.push(ek);
-      if(!VERT[a].neighbors.includes(b)) VERT[a].neighbors.push(b);
-      if(!VERT[b].neighbors.includes(a)) VERT[b].neighbors.push(a);
-    }
-    TILES.push(tile);
+  def.patches.forEach((patch, pi)=>{
+    const desertSet = new Set(patch.desert.map(c=> c[0]+","+c[1]));
+    const terrains = shuffle(patch.terrains.slice());
+    let landIdx = 0;
+    patch.coords.forEach(([q,r])=>{
+      const idx = TILES.length;
+      const c = hexCenter(q,r);
+      const tile = { id:idx, q, r, x:c.x, y:c.y, patch:pi,
+        resource: desertSet.has(q+","+r) ? "desert" : terrains[landIdx++], number:null, verts:[], edges:[] };
+      const ckeys = [];
+      for(let i=0;i<6;i++){
+        const p = cornerPos(c,i), k = vkey(p.x,p.y);
+        if(!VERT[k]) VERT[k] = { key:k, x:p.x, y:p.y, tiles:[], edges:[], neighbors:[], ports:[], building:null };
+        VERT[k].tiles.push(idx); ckeys.push(k); tile.verts.push(k);
+      }
+      for(let i=0;i<6;i++){
+        const a = ckeys[i], b = ckeys[(i+1)%6];
+        const ek = [a,b].sort().join("|");
+        if(!EDGES[ek]) EDGES[ek] = { key:ek, a, b, tiles:[], road:null };
+        EDGES[ek].tiles.push(idx); tile.edges.push(ek);
+        if(!VERT[a].edges.includes(ek)) VERT[a].edges.push(ek);
+        if(!VERT[b].edges.includes(ek)) VERT[b].edges.push(ek);
+        if(!VERT[a].neighbors.includes(b)) VERT[a].neighbors.push(b);
+        if(!VERT[b].neighbors.includes(a)) VERT[b].neighbors.push(a);
+      }
+      TILES.push(tile);
+    });
   });
   // 数字トークン（6と8が隣り合わないように再抽選）
-  const tokens = [2,3,3,4,4,5,5,6,6,8,8,9,9,10,10,11,11,12];
   const land = TILES.filter(t=>t.resource!=="desert");
   for(let attempt=0; attempt<300; attempt++){
-    const ts = shuffle(tokens.slice());
+    const ts = shuffle(def.tokens.slice());
     land.forEach((t,i)=> t.number = ts[i]);
     let ok = true;
     for(const t of land){
@@ -1220,18 +1278,43 @@ function buildBoard(){
     }
     if(ok) break;
   }
-  // 港：海岸の辺から9つを等間隔に
-  const coastal = Object.values(EDGES).filter(e=>e.tiles.length===1);
-  coastal.sort((e1,e2)=>{
-    const m1 = midOf(e1), m2 = midOf(e2);
-    return Math.atan2(m1.y,m1.x) - Math.atan2(m2.y,m2.x);
+  // 港：島（パッチ）ごとに海岸の辺から等間隔に。配分は海岸線の長さに比例
+  const portTypes = shuffle(def.portTypes.slice());
+  const patchCoastal = def.patches.map((patch, pi)=>{
+    const list = Object.values(EDGES).filter(e=> e.tiles.length===1 && TILES[e.tiles[0]].patch===pi);
+    const cx = patch.coords.reduce((s,c)=> s + hexCenter(c[0],c[1]).x, 0) / patch.coords.length;
+    const cy = patch.coords.reduce((s,c)=> s + hexCenter(c[0],c[1]).y, 0) / patch.coords.length;
+    list.sort((e1,e2)=>{
+      const m1 = midOf(e1), m2 = midOf(e2);
+      return Math.atan2(m1.y-cy, m1.x-cx) - Math.atan2(m2.y-cy, m2.x-cx);
+    });
+    return list;
   });
-  const portTypes = shuffle(["3:1","3:1","3:1","3:1","wood","brick","sheep","wheat","ore"]);
-  for(let i=0;i<9;i++){
-    const e = coastal[Math.floor(i * coastal.length/9)];
-    const type = portTypes[i];
-    e.port = type;
-    VERT[e.a].ports.push(type); VERT[e.b].ports.push(type);
+  const totalCoastal = patchCoastal.reduce((s,l)=> s + l.length, 0) || 1;
+  let portBudget = def.ports, typeIdx = 0;
+  patchCoastal.forEach((list, pi)=>{
+    const isLast = pi === patchCoastal.length - 1;
+    const n = isLast ? portBudget : Math.min(portBudget, Math.round(def.ports * list.length / totalCoastal));
+    portBudget -= n;
+    for(let i=0;i<n && list.length;i++){
+      const e = list[Math.floor(i * list.length / n)];
+      const type = portTypes[typeIdx++ % portTypes.length];
+      e.port = type;
+      VERT[e.a].ports.push(type); VERT[e.b].ports.push(type);
+    }
+  });
+  // 描画範囲（viewBox）：全交点の実範囲＋港のはみ出し分の縁
+  let minX=1e9, maxX=-1e9, minY=1e9, maxY=-1e9;
+  Object.values(VERT).forEach(v=>{
+    if(v.x<minX) minX=v.x; if(v.x>maxX) maxX=v.x;
+    if(v.y<minY) minY=v.y; if(v.y>maxY) maxY=v.y;
+  });
+  const pad = 54;
+  BOARD_VIEW = { x:minX-pad, y:minY-pad, w:(maxX-minX)+pad*2, h:(maxY-minY)+pad*2 };
+  const boardEl = document.getElementById("board");
+  if(boardEl){
+    boardEl.setAttribute("viewBox", BOARD_VIEW.x+" "+BOARD_VIEW.y+" "+BOARD_VIEW.w+" "+BOARD_VIEW.h);
+    boardEl.style.aspectRatio = BOARD_VIEW.w + " / " + BOARD_VIEW.h;
   }
 }
 function midOf(e){ const a=VERT[e.a], b=VERT[e.b]; return { x:(a.x+b.x)/2, y:(a.y+b.y)/2 }; }
@@ -1242,14 +1325,15 @@ function tileNeighbors(t){
 /* ================= ゲーム状態 ================= */
 let G = null;
 let boardVersion = 0; // 建物が置かれるたびに進む盤面の版数（生産資源セットのキャッシュ判定用）
-function newGame(spectator, aiTypes, seatCustom){
-  buildBoard();
+function newGame(spectator, aiTypes, seatCustom, mapId){
+  const def = mapDef(mapId || currentMapId);
+  buildBoard(def.id);
   boardVersion++;
   const types = (aiTypes && aiTypes.length===4) ? aiTypes.map(normalizeAiType)
     : (G && G.players && G.players.length===4 ? G.players.map(pl=>normalizeAiType(pl.aiType)) : ["merchant","ows","jammer","stealth"]);
   const deck = shuffle([].concat(
     Array(14).fill("knight"), Array(5).fill("vp"), Array(2).fill("road"),
-    Array(2).fill("yop"), Array(2).fill("monopoly")));
+    Array(2).fill("yop"), Array(2).fill("monopoly"), def.deckExtra || []));
   G = {
     players: PLAYER_DEFS.map((d,i)=>{
       const prev = (typeof G!=="undefined" && G && G.players) ? G.players[i] : null;
@@ -1264,10 +1348,11 @@ function newGame(spectator, aiTypes, seatCustom){
       id:i, name:nm, icon:ic, sheet: entry.sheet || null, emotion:"normal", color:d.color, isAI:d.ai, aiType: types[i],
       hand:{ wood:0, brick:0, sheep:0, wheat:0, ore:0 },
       devCards:[], knights:0, roadLen:0,
-      roadsLeft:15, settlementsLeft:5, citiesLeft:4
+      roadsLeft:def.pieces.roads, settlementsLeft:def.pieces.settlements, citiesLeft:def.pieces.cities
       };
     }),
-    bank:{ wood:19, brick:19, sheep:19, wheat:19, ore:19 },
+    mapId: def.id, winVP: def.vp,
+    bank:{ wood:def.bank, brick:def.bank, sheep:def.bank, wheat:def.bank, ore:def.bank },
     devDeck: deck,
     robberTile: TILES.find(t=>t.resource==="desert").id,
     turn:0, turnSerial:1, phase:"setup", rolled:false, devPlayedThisTurn:false,
@@ -1406,7 +1491,7 @@ function totalVP(p){
   return publicVP(p) + p.devCards.filter(c=>c.type==="vp").length;
 }
 function checkWin(p){
-  if(!G.over && totalVP(p) >= 10){ gameOver(p); return true; }
+  if(!G.over && totalVP(p) >= (G.winVP || 10)){ gameOver(p); return true; }
   return false;
 }
 
@@ -1776,7 +1861,7 @@ function defaultEmotionFor(pl){
   const soleTop = vps.filter(v=>v===max).length===1 && my===max;
   const soleBottom = vps.filter(v=>v===min).length===1 && my===min;
   if(soleTop && my>=5) return "confident";
-  if(G.players.some(o=>o.id!==pl.id && publicVP(o)>=9)) return "wary";
+  if(G.players.some(o=>o.id!==pl.id && publicVP(o)>=(G.winVP||10)-1)) return "wary";
   if(soleBottom && max - my >= 3) return "anxious";
   return "normal";
 }
@@ -1969,8 +2054,12 @@ function renderBoard(){
     const e = EDGES[k];
     if(!e.port) continue;
     const m = midOf(e);
-    const len = Math.hypot(m.x,m.y) || 1;
-    const ax = m.x + m.x/len*34, ay = m.y + m.y/len*34;
+    // 港マストの向きは「陸タイルの中心→辺の中点」方向。島が複数・非対称でも
+    // 常に陸の反対側（海側）へ伸びる
+    const tc = TILES[e.tiles[0]];
+    const dx = m.x - tc.x, dy = m.y - tc.y;
+    const len = Math.hypot(dx,dy) || 1;
+    const ax = m.x + dx/len*34, ay = m.y + dy/len*34;
     const a = VERT[e.a], b = VERT[e.b];
     s += '<path d="M '+a.x+' '+a.y+' L '+ax+' '+ay+' M '+b.x+' '+b.y+' L '+ax+' '+ay+'" stroke="rgba(70,50,20,0.55)" stroke-width="2" fill="none"/>';
     s += '<circle cx="'+ax+'" cy="'+ay+'" r="14" fill="#fbf5e4" stroke="#8a795c" stroke-width="1.5"/>';
@@ -2092,7 +2181,7 @@ function renderTileLayer(){
   const layer = $("tileLayer");
   if(!layer) return;
   // タイル層は盤面生成後に一切変わらない（建物・盗賊はSVG側）。同じ盤面での
-  // 再構築は丸ごと省く：renderBoard のたびに19枚分の背景指定を作り直すのは無駄だった
+  // 再構築は丸ごと省く：renderBoard のたびに全タイル分の背景指定を作り直すのは無駄だった
   const sig = (typeof G!=="undefined" && G ? G.gameId : "") + "|" + TILES.map(t=>t.resource).join(",");
   if(sig !== tileLayerSig){
     tileLayerSig = sig;
@@ -2110,14 +2199,14 @@ function layoutTileLayer(){
   if(!layer || !TILES.length) return;
   const W = layer.clientWidth, H = layer.clientHeight;
   if(!W || !H) return;
-  const scale = Math.min(W/520, H/464);
-  const ox = (W - 520*scale)/2, oy = (H - 464*scale)/2;
+  const scale = Math.min(W/BOARD_VIEW.w, H/BOARD_VIEW.h);
+  const ox = (W - BOARD_VIEW.w*scale)/2, oy = (H - BOARD_VIEW.h*scale)/2;
   const tw = HEX*Math.sqrt(3)*scale, th = HEX*2*scale;
   layer.querySelectorAll(".tile-tex").forEach(el=>{
     const t = TILES[+el.getAttribute("data-tile")];
     if(!t) return;
-    el.style.left = (ox + (t.x+260)*scale - tw/2) + "px";
-    el.style.top = (oy + (t.y+232)*scale - th/2) + "px";
+    el.style.left = (ox + (t.x-BOARD_VIEW.x)*scale - tw/2) + "px";
+    el.style.top = (oy + (t.y-BOARD_VIEW.y)*scale - th/2) + "px";
     el.style.width = tw + "px";
     el.style.height = th + "px";
   });
@@ -2262,7 +2351,7 @@ function renderPanels(){
   if(Array.isArray(window._prevVP)){
     popped = G.players.map((p,i)=> vps[i] > window._prevVP[i]);
     G.players.forEach((p,i)=>{
-      if(popped[i]) flashEvent("⭐ " + p.name + " 勝利点アップ！", "公開VP " + vps[i] + " 点に到達（10点で勝利）", "gold");
+      if(popped[i]) flashEvent("⭐ " + p.name + " 勝利点アップ！", "公開VP " + vps[i] + " 点に到達（"+(G.winVP||10)+"点で勝利）", "gold");
     });
     if(G.phase==="play"){
       const max = Math.max.apply(null, vps);
@@ -3677,7 +3766,7 @@ function computeHints(){
       cities.forEach(vk=>{ const g = hintVertexDetail(vk).weighted; if(g > bestGain){ bestGain = g; bestVk = vk; } });
       const d = hintVertexDetail(bestVk);
       cands.push({ pri:100, title:"都市に発展させる（金色の開拓地）",
-        body:"その開拓地は "+d.text+" に接し、都市化で生産が2倍になります。"+(myVP+1>=10 ? "これで10点に届きます！" : "麦・鉄の基盤を太らせる一手です。"),
+        body:"その開拓地は "+d.text+" に接し、都市化で生産が2倍になります。"+(myVP+1>=(G.winVP||10) ? "これで"+(G.winVP||10)+"点に届きます！" : "麦・鉄の基盤を太らせる一手です。"),
         joseki:"定跡では、都市化は最優先級。生産2倍＋1点で、OWSの心臓部です。",
         marks:{ verts:[bestVk] } });
     }
@@ -3809,8 +3898,8 @@ function serializeGame(){
     savedAt:new Date().toISOString(),
     speed:SPEED,
     showOppHands: showOppHands,
-    showAdvancedSettings: showAdvancedSettings,
     spectator: !!G.spectator,
+    map: G.mapId || "standard",
     tiles:TILES.map(t=>({ resource:t.resource, number:t.number })),
     ports:Object.values(EDGES).filter(e=>e.port).map(e=>({ key:e.key, port:e.port })),
     buildings:Object.keys(VERT).filter(k=>VERT[k].building).map(k=>({ key:k, player:VERT[k].building.player, type:VERT[k].building.type })),
@@ -3883,9 +3972,12 @@ function openLoad(){
   });
 }
 function applySave(data){
-  if(!data || data.app!=="katan-save" || !Array.isArray(data.tiles) || data.tiles.length!==19
+  // セーブ内のマップIDは無視し、常に標準島（はじまりの島）として読み込む（後方互換）
+  const saveMapId = "standard";
+  if(!data || data.app!=="katan-save" || !Array.isArray(data.tiles) || data.tiles.length!==mapDef(saveMapId).tileCount
      || !Array.isArray(data.players) || data.players.length!==4) throw new Error("invalid save");
-  newGame();
+  newGame(false, null, null, saveMapId);
+  setPendingMap(saveMapId);
   data.tiles.forEach((t,i)=>{ TILES[i].resource = t.resource; TILES[i].number = t.number; });
   Object.values(EDGES).forEach(e=>{ delete e.port; e.road = null; });
   Object.values(VERT).forEach(v=>{ v.ports = []; v.building = null; });
@@ -3915,10 +4007,10 @@ function applySave(data){
   RES.forEach(r=>{ G.bank[r] = data.bank && typeof data.bank[r]==="number" ? data.bank[r] : 19; });
   G.devDeck = (data.devDeck||[]).slice();
   G.robberTile = data.robberTile;
-  // 砂漠は常に中央固定：旧セーブで砂漠が中央にない場合は、中央タイルと地形・数字を入れ替えて保つ
+  // 標準島のみ：砂漠は中央固定。旧セーブで砂漠が中央にない場合は、中央タイルと地形・数字を入れ替えて保つ
   const centerTileSv = TILES.find(t=>t.q===0 && t.r===0);
   const desertTileSv = TILES.find(t=>t.resource==="desert");
-  if(centerTileSv && desertTileSv && desertTileSv.id!==centerTileSv.id){
+  if(saveMapId==="standard" && centerTileSv && desertTileSv && desertTileSv.id!==centerTileSv.id){
     const swapRes = centerTileSv.resource, swapNum = centerTileSv.number;
     centerTileSv.resource = "desert"; centerTileSv.number = null;
     desertTileSv.resource = swapRes; desertTileSv.number = swapNum;
@@ -3944,8 +4036,9 @@ function applySave(data){
   window._prevVP = null; window._prevLeader = undefined;
   if(typeof data.speed === "number" && data.speed >= 0) setSpeed(data.speed);
   setShowOppHands(!!data.showOppHands); // 旧セーブに項目が無ければOFF（公式ルール）
-  setShowAdvancedSettings(!!data.showAdvancedSettings); // 旧セーブに項目が無ければOFF（詳細は隠れたまま）
+  // 旧セーブに残っている showAdvancedSettings フラグは無視する（詳細設定は常時表示に変更済み）
   started = true;
+  syncWinVPLabels();
   closeModal();
   showScreen("game");
   openLogPanel();
@@ -4020,25 +4113,18 @@ function setShowOppHands(v){
 }
 $("oppHandSel").addEventListener("change", e=>{ setShowOppHands(e.target.value==="on"); if(typeof popupPid!=="undefined" && popupPid!==null) showPlayerPopup(popupPid); });
 (function(){ const tsel = $("titleOppHandSel"); if(tsel) tsel.addEventListener("change", e=>{ setShowOppHands(e.target.value==="on"); }); })();
-function setShowAdvancedSettings(v){
-  showAdvancedSettings = !!v;
-  ["titleAdvToggle","gameAdvToggle"].forEach(id=>{ const el = document.getElementById(id); if(el) el.checked = showAdvancedSettings; });
-  ["titleAdvancedSettings","gameAdvancedSettings"].forEach(id=>{ const el = document.getElementById(id); if(el) el.classList.toggle("hidden", !showAdvancedSettings); });
-}
 (function(){
-  ["titleAdvToggle","gameAdvToggle"].forEach(id=>{ const el = document.getElementById(id); if(el) el.addEventListener("change", e=> setShowAdvancedSettings(e.target.checked)); });
   const btn = $("titleSettingsBtn"), panel = $("titleSettingsPanel");
   if(btn && panel){
     btn.addEventListener("click", ()=>{
       const willOpen = panel.classList.contains("hidden");
       panel.classList.toggle("hidden", !willOpen);
       btn.setAttribute("aria-expanded", willOpen ? "true" : "false");
-      if(willOpen){ setShowAdvancedSettings(showAdvancedSettings); panel.scrollIntoView({ block:"nearest", behavior:"smooth" }); }
+      if(willOpen){ panel.scrollIntoView({ block:"nearest", behavior:"smooth" }); }
     });
   }
   const closeBtn = $("titleSettingsCloseBtn");
   if(closeBtn && panel && btn) closeBtn.addEventListener("click", ()=>{ panel.classList.add("hidden"); btn.setAttribute("aria-expanded","false"); });
-  setShowAdvancedSettings(false);
 })();
 $("saveBtn").addEventListener("click", openSave);
 $("loadBtn").addEventListener("click", openLoad);
@@ -4060,14 +4146,14 @@ function gameOver(p){
     + '<table class="final-table"><tr><th>プレイヤー</th><th>最終スコア</th></tr>'+rows+"</table>"
     + '<div class="row"><button class="btn primary" id="againBtn">'+(G.spectator ? "もう一度観戦する" : "もう一度遊ぶ")+'</button>'
     + (G.spectator ? '<button class="btn" id="toSoloBtn">一人プレイをはじめる</button>' : "") + '</div>', false);
-  $("againBtn").addEventListener("click", ()=>{ closeModal(); startGame(G.spectator, G.players.map(pl=>normalizeAiType(pl.aiType)), G.players.map(pl=>({ name:pl.name, icon:pl.icon }))); });
+  $("againBtn").addEventListener("click", ()=>{ closeModal(); startGame(G.spectator, G.players.map(pl=>normalizeAiType(pl.aiType)), G.players.map(pl=>({ name:pl.name, icon:pl.icon })), G.mapId); });
   const soloBtn = $("toSoloBtn");
   if(soloBtn) soloBtn.addEventListener("click", ()=>{ closeModal(); startGame(false, G.players.map(pl=>normalizeAiType(pl.aiType)), G.players.map(pl=>({ name:pl.name, icon:pl.icon }))); });
   setPrompt("ゲーム終了：" + p.name + " の勝利です");
 }
 function showRules(){
   showModal("<h2>ルール概要</h2><ul class='rules-list'>"
-    + "<li><b>目的：</b>最初に10勝利点に届いたプレイヤーの勝ち。開拓地=1点、都市=2点、勝利点カード=1点、最長交易路・最大騎士力=各2点。</li>"
+    + "<li><b>目的：</b>10点に最初に届いたプレイヤーの勝ち。開拓地=1点、都市=2点、勝利点カード=1点、最長交易路・最大騎士力=各2点。</li>"
     + "<li><b>生産：</b>サイコロの合計と土地の数字が一致すると、隣接する開拓地に1つ、都市に2つ資源が入ります。</li>"
     + "<li><b>7が出たら：</b>手札8枚以上の全員が半分（切り捨て）捨てます。出目を出した人が盗賊を別の土地へ移し、隣接する相手から1枚奪えます。盗賊のいる土地は生産しません。</li>"
     + "<li><b>建設コスト：</b>街道=木材+レンガ／開拓地=木材+レンガ+羊毛+小麦／都市=小麦×2+鉱石×3／発展カード=羊毛+小麦+鉱石。</li>"
@@ -4080,18 +4166,24 @@ function showRules(){
     + '<div class="row"><button class="btn primary" onclick="document.getElementById(\'overlay\').classList.add(\'hidden\')">閉じる</button></div>', true);
 }
 $("rulesBtn").addEventListener("click", showRules);
-$("restartBtn").addEventListener("click", ()=>{ closeModal(); startGame(G && G.spectator, G ? G.players.map(pl=>normalizeAiType(pl.aiType)) : null, G ? G.players.map(pl=>({ name:pl.name, icon:pl.icon })) : null); });
-function startGame(spectator, aiTypes, seatCustom){
+$("restartBtn").addEventListener("click", ()=>{ closeModal(); startGame(G && G.spectator, G ? G.players.map(pl=>normalizeAiType(pl.aiType)) : null, G ? G.players.map(pl=>({ name:pl.name, icon:pl.icon })) : null, G ? G.mapId : null); });
+function startGame(spectator, aiTypes, seatCustom, mapId){
   started = true;
   const types = (aiTypes && aiTypes.length===4) ? aiTypes.map(normalizeAiType) : readAiSelections();
   syncAiSelectors(types);
   const custom = (seatCustom && seatCustom.length===4) ? seatCustom : readSeatCustom();
-  newGame(!!spectator, types, custom);
+  // マップは当面「はじまりの島」固定（ユーザー決定）。mapId引数や旧状態は無視する。
+  // マップレジストリ（MAP_LIST/MAPS）は将来の拡張用にコード内へ残してある。
+  const mid = "standard";
+  newGame(!!spectator, types, custom, mid);
+  setPendingMap(mid);
+  syncWinVPLabels();
   window._prevVP = null; window._prevLeader = undefined;
   resetBanner();
   showScreen("game");
   openLogPanel();
   addLog(spectator ? "オールCOM観戦モード開始！ COM同士の対戦が自動で進みます" : "ゲーム開始！ まず初期配置です");
+  addLog("マップ：「" + mapDef(mid).name + "」（" + mapDef(mid).tileCount + "枚・目標" + mapDef(mid).vp + "点）", true);
   addLog("対戦COM：" + G.players.filter(pl=>pl.isAI).map(pl=>pl.name+"＝"+profileOf(pl).label+" "+starStr(profileOf(pl).stars)).join("／"), true);
   setEmotion(G.players[spectator ? 0 : 1], "normal", true);
   flashEvent(spectator ? "👀 オールCOM観戦スタート！" : "🏝️ ゲーム開始！",
@@ -4128,7 +4220,38 @@ function setMode(m){
   if(spec) spec.classList.toggle("sel", m === "spec");
   const btn = document.getElementById("startBtn");
   if(btn) btn.textContent = m === "spec" ? "このメンバーで観戦スタート" : "このメンバーで対戦スタート";
+  updateStartSummary();
   refreshSelectUI();
+}
+/* スタートバーに「今の選択」を常時表示する（選んだマップを探し回らなくて済むように） */
+function updateStartSummary(){
+  const el = document.getElementById("startSummary");
+  if(!el) return;
+  const m = mapDef(pendingMap);
+  const modeTxt = pendingMode === "spec" ? "オールCOM観戦" : "あなた＋COM 3人";
+  el.innerHTML = "マップ：<b>" + esc(m.name) + "</b>（" + m.tileCount + "枚・目標" + m.vp + "点）／" + modeTxt;
+}
+/* ================= マップ（選択UIは廃止・標準マップ固定） =================
+   マップレジストリ自体は将来の拡張用に残すが、プレイヤーに選択肢は出さない。
+   ゲームは常に「はじまりの島」（19枚・目標10点）で開始する。 */
+let pendingMap = "standard";
+function setPendingMap(id){
+  // どのIDが渡されても標準マップに固定する（旧セーブ・旧呼び出しとの互換用）
+  pendingMap = "standard";
+  updateStartSummary();
+}
+function initMapUI(){
+  const row = document.getElementById("mapRow");
+  if(!row) return;
+  row.innerHTML = MAP_LIST.map(m=>
+    '<button class="mode-card map-card" type="button" data-map="'+m.id+'"><b>'+esc(m.name)+'</b><span>'
+    + m.tileCount + "枚・目標" + m.vp + "点<br />" + esc(m.desc) + "</span></button>").join("");
+  row.querySelectorAll(".map-card").forEach(b=>b.addEventListener("click", ()=>setPendingMap(b.dataset.map)));
+  setPendingMap(pendingMap);
+}
+function syncWinVPLabels(){
+  const t = document.getElementById("playersPaneTitle");
+  if(t && typeof G!=="undefined" && G) t.textContent = "プレイヤー（" + (G.winVP||10) + "点で勝利）";
 }
 function backToScreen(name){
   if(G){ G.gameId = Math.random(); G.over = true; G.busy = false; G.mode = null; G.pendingTile = null; }
@@ -4177,6 +4300,7 @@ document.querySelectorAll(".tab-btn").forEach(btn=>{
 });
 initSeatUI();
 initCharSelect();
+initMapUI();
 newGame();
 renderAll();
 showScreen("title");
